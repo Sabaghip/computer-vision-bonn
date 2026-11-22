@@ -1,0 +1,110 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{parskip}
+
+\title{MA-INF 2201 Computer Vision WS26/27 \\ Exercise Sheet 4 --- Written Answers}
+\author{Mohamadhosein Sabaghi \and Sepehr Noey Kordkandi}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ==========================================================================
+\section{Convergence of $k$-means}
+
+\subsection*{(a) The assignment step minimizes $J$; the mean is the unique best center}
+
+\textbf{Why the assignment step minimizes $J$ for fixed centers.} With centers
+$\mu_1,\dots,\mu_K$ fixed, $J$ can be rewritten as a sum over individual points:
+\[
+J = \sum_{k=1}^K \sum_{i \in C_k} \|x_i - \mu_k\|^2 = \sum_i \|x_i - \mu_{c(i)}\|^2,
+\]
+where $c(i)$ denotes whichever cluster point $i$ is assigned to. Each term in this sum
+depends \emph{only} on that one point's own assignment --- reassigning point $i$ does not
+affect any other point's term. Hence the sum is minimized by minimizing each term
+independently: for every point, choose $c(i) = \arg\min_k \|x_i-\mu_k\|^2$, i.e.\ assign it
+to its nearest center. This is exactly the assignment step, so it achieves the smallest
+possible $J$ over \emph{all} conceivable assignments for these fixed centers.
+
+\textbf{The mean is the unique best center for a fixed nonempty cluster.} Let $\bar x$ be
+the mean of cluster $C$. For any candidate center $\mu$,
+\[
+\|x_i-\mu\|^2 = \|(x_i-\bar x) + (\bar x - \mu)\|^2
+= \|x_i-\bar x\|^2 + 2(x_i-\bar x)\cdot(\bar x-\mu) + \|\bar x - \mu\|^2.
+\]
+Summing over $i\in C$, the cross term vanishes since
+$\sum_{i\in C}(x_i-\bar x) = \sum_{i\in C} x_i - |C|\bar x = 0$ by definition of the mean.
+What remains is exactly the hint's identity:
+\[
+\sum_{i\in C}\|x_i-\mu\|^2 = \sum_{i\in C}\|x_i-\bar x\|^2 + |C|\,\|\bar x-\mu\|^2.
+\]
+Since $\|\bar x-\mu\|^2 \geq 0$ with equality iff $\mu=\bar x$, this shows
+$\sum_{i\in C}\|x_i-\mu\|^2 \geq \sum_{i\in C}\|x_i-\bar x\|^2$ for every $\mu$, with equality
+only when $\mu=\bar x$. So the mean is not merely \emph{a} good center --- it is the
+\textbf{unique} minimizer.
+
+\subsection*{(b) The algorithm stops after finitely many iterations}
+
+\textbf{Neither step increases $J$.}
+\begin{itemize}
+  \item \emph{Assignment step} (iteration $t$, centers $M_{t-1}$ fixed): by part (a), the
+  nearest-center assignment $A_t$ achieves the minimum possible $J$ over all assignments for
+  those fixed centers, so in particular $J(A_t,M_{t-1}) \leq J(A_{t-1},M_{t-1})$.
+  \item \emph{Update step} (assignment $A_t$ fixed): by part (a) applied to each nonempty
+  cluster, replacing each center by its cluster's mean can only decrease (never increase)
+  that cluster's contribution to $J$, so $J(A_t,M_t) \leq J(A_t,M_{t-1})$.
+\end{itemize}
+
+\textbf{$J$ strictly decreases whenever an update changes a center.} From the identity in
+part (a), for each nonempty cluster $C_k$,
+\[
+\sum_{i\in C_k}\|x_i-M_{t-1}[k]\|^2 - \sum_{i\in C_k}\|x_i-\mathrm{mean}(C_k)\|^2
+= |C_k|\,\|\mathrm{mean}(C_k) - M_{t-1}[k]\|^2.
+\]
+Summing over all $k$, the total drop in $J$ during the update step equals
+$\sum_k |C_k|\,\|M_t[k]-M_{t-1}[k]\|^2$ --- a sum of non-negative terms that is strictly
+positive \emph{iff} at least one center actually changed. So: no center changes $\Rightarrow$
+$J$ stays exactly the same; some center changes $\Rightarrow$ $J$ strictly decreases.
+
+\textbf{Why the algorithm must stop.} An empty cluster contributes nothing to $J$ (there are
+no points to sum over), so $J$ right after an update step does not actually depend on what
+``center'' is kept for an empty cluster --- it depends only on the assignment $A$ itself.
+Call this value $j(A) := J(A, M(A))$. Suppose, for contradiction, the algorithm never stops.
+Then every iteration must change at least one center (that is the only reason it would not
+have stopped), so by the strict-decrease result, $j(A_1) > j(A_2) > j(A_3) > \cdots$ forever
+--- an infinite strictly decreasing sequence. But there are only finitely many ways to
+partition $N$ points into $K$ labeled clusters (at most $K^N$), so $j$ can take only finitely
+many distinct values. An infinite sequence of strictly distinct, decreasing numbers drawn
+from a finite set of possible values is impossible --- contradiction. Hence the algorithm
+must stop after finitely many iterations.
+
+% ==========================================================================
+\section{$k$-means for Texture Segmentation}
+% TODO: fill in once ex2_texture_kmeans.py has been completed and run.
+% - Which two materials have similar texton histograms (compute_textons)?
+% - Report the mean_iou score for each window size (texton_histograms);
+%   which window size works best, and why?
+% - Report scores with pixel position added (weighted by lambda) and for the
+%   10 runs with different seeds; explain why seeds give different results
+%   (hint: k-means only finds a local optimum of J, so different random
+%   initializations can converge to different final assignments).
+
+TODO: write this section.
+
+% ==========================================================================
+\section{Spectral Clustering}
+% TODO: fill in once ex3_spectral_clustering.py has been completed and run.
+% - Run on circles/moons datasets with sigma in {0.05, 0.1, 0.3, 1}; explain
+%   why ordinary k-means fails on these (non-convex clusters, not separable
+%   by distance-to-centroid) and how sigma affects spectral clustering.
+% - For circles with sigma=0.2, compare with/without y1; describe the
+%   plotted y1 and explain via (D-W)1 = 0 (since W's rows/cols sum to D's
+%   diagonal) why y1 is constant across points and thus uninformative for
+%   clustering.
+
+TODO: write this section.
+
+\end{document}
