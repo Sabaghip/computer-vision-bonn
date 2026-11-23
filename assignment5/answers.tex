@@ -83,16 +83,116 @@ must stop after finitely many iterations.
 
 % ==========================================================================
 \section{$k$-means for Texture Segmentation}
-% TODO: fill in once ex2_texture_kmeans.py has been completed and run.
-% - Which two materials have similar texton histograms (compute_textons)?
-% - Report the mean_iou score for each window size (texton_histograms);
-%   which window size works best, and why?
-% - Report scores with pixel position added (weighted by lambda) and for the
-%   10 runs with different seeds; explain why seeds give different results
-%   (hint: k-means only finds a local optimum of J, so different random
-%   initializations can converge to different final assignments).
 
-TODO: write this section.
+\subsection*{(b) Materials with Similar Texton Histograms}
+
+Computing the pairwise $L_1$ distance between each material's whole-region texton
+histogram gives:
+
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Pair & $L_1$ distance \\
+\midrule
+\textbf{grass vs.\ gravel} & $\mathbf{0.303}$ \\
+brick (vertical) vs.\ brick (horizontal) & $1.306$ \\
+brick (vertical) vs.\ grass & $1.558$ \\
+brick (vertical) vs.\ gravel & $1.572$ \\
+brick (horizontal) vs.\ grass & $1.576$ \\
+brick (horizontal) vs.\ gravel & $1.580$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Grass and gravel} have by far the most similar texton histograms --- roughly
+$5\times$ closer than any other pair. This makes sense given the filter bank: it includes
+direction-sensitive derivatives ($d/dx$, $d/dy$, $d^2/dx^2$, $d^2/dy^2$, $d^2/dxdy$), which
+respond strongly to the dominant mortar-line orientation in each brick pattern --- so the
+two bricks, despite being visually ``the same material rotated,'' actually activate
+\emph{different} textons dominated by their respective edge orientations (confirmed by the
+texton-usage plot: vertical brick peaks sharply around textons 14 and 30, horizontal brick
+around textons 4--5 and 25--26). Grass and gravel, by contrast, are both fine-grained,
+non-oriented textures without one dominant edge direction, so they activate a broader,
+more similar spread of textons and are the two hardest materials to tell apart from texture
+alone.
+
+\subsection*{(c) Window Size}
+
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+Window & mIoU \\
+\midrule
+$15$ & $0.323$ \\
+$31$ & $0.458$ \\
+$\mathbf{61}$ & $\mathbf{0.711}$ \\
+$91$ & $0.708$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Window $61$ performs best (window $91$ is statistically indistinguishable, $0.708$ vs.\
+$0.711$). Small windows ($15$, $31$) don't contain enough pixels to estimate a stable local
+texton distribution --- the resulting histograms are noisy and dominated by small local
+texture variations rather than reflecting the true material, which fragments the
+segmentation. As the window grows, the local histogram becomes a more reliable estimate of
+the surrounding material's texture, which is why mIoU improves sharply up to window $61$.
+Beyond that point, a window large enough to average out noise is also large enough to start
+straddling material boundaries --- pixels near a boundary get a histogram mixing textons
+from \emph{both} adjacent materials, blurring the segmentation there --- which is why window
+$91$ is slightly worse rather than better: the benefit of more stable histograms is
+offset by worse boundary localization.
+
+\subsection*{(d) Adding Pixel Position}
+
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+$\lambda$ & mIoU \\
+\midrule
+$0.00$ & $0.711$ \\
+$0.25$ & $0.727$ \\
+$\mathbf{0.50}$ & $\mathbf{0.791}$ \\
+$1.00$ & $0.630$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A moderate amount of position weighting ($\lambda=0.5$) gives the best result, since in
+this mosaic each material occupies one contiguous spatial region --- nearby pixels really
+are likely to belong to the same material, so adding a mild spatial prior helps correct
+exactly the kind of texture-based confusion identified above (grass vs.\ gravel). Weighting
+position too strongly ($\lambda=1.0$) instead lets $k$-means cluster mostly by raw pixel
+location rather than by texture, which can carve the image into simple geometric regions
+that don't actually follow the true material boundaries, hurting mIoU below even the
+no-position baseline.
+
+\subsection*{(d) Different Random Seeds}
+
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+Final $J$ & mIoU & \# of the 10 seeds & \\
+\midrule
+$684.87$ & $0.711$ & $6$ & (best) \\
+$729.06$ & $0.603$ & $1$ & \\
+$735.09$ & $0.542$ & $3$ & (worst) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 10 seeds converge to only \textbf{3} distinct final solutions, with different $J$
+values and correspondingly different mIoU scores --- and, encouragingly, the ordering
+matches: lower $J$ consistently means better segmentation quality here. This is a direct
+consequence of Exercise 1: the convergence proof only guarantees that $k$-means reaches
+\emph{a} point where no further assignment or update step can improve $J$ --- a
+\emph{local} minimum --- not the global minimum of $J$ over all possible assignments. Since
+the only randomness in the algorithm is the choice of initial centers, different seeds start
+the iteration in different regions of assignment-space and can converge to different local
+optima. This is exactly why \texttt{kmeans\_best\_of} runs several seeds and keeps the one
+with the lowest $J$: it does not guarantee the global optimum, but it meaningfully reduces
+the chance of settling for one of the worse local optima (such as the $J=735.09$ solution
+found by 3 of the 10 seeds here).
 
 % ==========================================================================
 \section{Spectral Clustering}

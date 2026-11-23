@@ -42,8 +42,11 @@ def assign_to_centers(X, centers):
     Use array operations instead of loops over the points.
     Hint: ||x - c||^2 = ||x||^2 - 2 x^T c + ||c||^2.
     """
-    # TODO: implement
-    raise NotImplementedError
+    x_sq = np.sum(X**2, axis=1, keepdims=True)
+    c_sq = np.sum(centers**2, axis=1)
+    cross = X @ centers.T
+    dist_sq = x_sq - 2 * cross + c_sq[None, :]
+    return np.argmin(dist_sq, axis=1)
 
 
 def kmeans(X, k, seed, max_iter=300):
@@ -58,8 +61,28 @@ def kmeans(X, k, seed, max_iter=300):
         centers: (k, d) final centers
         J:       final value of the objective J (sum of squared distances to the centers)
     """
-    # TODO: implement
-    raise NotImplementedError
+    rng = np.random.default_rng(seed)
+    N = X.shape[0]
+    init_idx = rng.choice(N, size=k, replace=False)
+    centers = X[init_idx].astype(float).copy()
+
+    labels = None
+    for _ in range(max_iter):
+        labels = assign_to_centers(X, centers)
+         
+        new_centers = centers.copy()
+        for j in range(k):
+            mask = labels == j                                    
+            if np.any(mask):
+                new_centers[j] = X[mask].mean(axis=0)
+
+        if np.array_equal(new_centers, centers):
+            centers = new_centers
+            break                
+        centers = new_centers
+
+    J = float(np.sum((X - centers[labels]) ** 2))
+    return labels, centers, J
 
 
 def kmeans_best_of(X, k, n_init=10, seed=0):
@@ -93,8 +116,13 @@ def compute_textons(responses, n_textons, n_samples, seed):
     (without replacement), cluster their response vectors with kmeans_best_of
     (n_init=3, seed=seed) and return the centers, shape (n_textons, F).
     """
-    # TODO: implement
-    raise NotImplementedError
+    H, W, F = responses.shape
+    flat = responses.reshape(-1, F)
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(flat.shape[0], size=n_samples, replace=False)
+    samples = flat[idx]
+    _, centers, _ = kmeans_best_of(samples, n_textons, n_init=3, seed=seed)
+    return centers
 
 
 # ============================================================================
@@ -108,8 +136,14 @@ def texton_histograms(texton_map, n_textons, window):
     Returns an array of shape (H, W, n_textons) whose entries sum to 1 over the last axis.
     Hint: one-hot encode the texton map and use scipy.ndimage.uniform_filter.
     """
-    # TODO: implement
-    raise NotImplementedError
+    H, W = texton_map.shape
+    one_hot = np.zeros((H, W, n_textons), dtype=float)
+    one_hot.reshape(-1, n_textons)[np.arange(H * W), texton_map.ravel()] = 1.0
+
+    hist = np.empty_like(one_hot)
+    for t in range(n_textons):
+        hist[..., t] = ndi.uniform_filter(one_hot[..., t], size=window, mode="reflect")
+    return hist
 
 
 # ============================================================================

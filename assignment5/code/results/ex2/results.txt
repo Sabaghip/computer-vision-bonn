@@ -1,0 +1,22 @@
+(c) k-means (k=4) on texton histograms
+    window  15: mIoU = 0.323
+    window  31: mIoU = 0.458
+    window  61: mIoU = 0.711
+    window  91: mIoU = 0.708
+(d) texton histograms (window 61) + lambda * position
+    lambda 0.00: mIoU = 0.711
+    lambda 0.25: mIoU = 0.727
+    lambda 0.50: mIoU = 0.791
+    lambda 1.00: mIoU = 0.630
+(d) single k-means runs with different seeds (window 61, no position)
+    seed 0: final J =   729.06, mIoU = 0.603
+    seed 1: final J =   684.87, mIoU = 0.711
+    seed 2: final J =   735.09, mIoU = 0.542
+    seed 3: final J =   684.87, mIoU = 0.711
+    seed 4: final J =   684.87, mIoU = 0.711
+    seed 5: final J =   684.87, mIoU = 0.711
+    seed 6: final J =   735.09, mIoU = 0.542
+    seed 7: final J =   684.87, mIoU = 0.711
+    seed 8: final J =   684.87, mIoU = 0.711
+    seed 9: final J =   735.09, mIoU = 0.542
+total runtime: 72 s
