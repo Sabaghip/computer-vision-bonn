@@ -57,8 +57,12 @@ def compute_affinity(X, sigma):
     X: (N, d) data points, sigma: kernel width.
     Returns W of shape (N, N) with W_ij = exp(-||x_i - x_j||^2 / (2 sigma^2)) and W_ii = 0.
     """
-    # TODO: implement
-    raise NotImplementedError
+    sq_norms = np.sum(X**2, axis=1)
+    sq_dists = sq_norms[:, None] + sq_norms[None, :] - 2 * X @ X.T
+    sq_dists = np.maximum(sq_dists, 0)
+    W = np.exp(-sq_dists / (2 * sigma**2))
+    np.fill_diagonal(W, 0.0)
+    return W
 
 
 def spectral_embedding(W, k, use_first=True):
@@ -69,8 +73,20 @@ def spectral_embedding(W, k, use_first=True):
     and all eigenvalues in ascending order.
     Hint: np.linalg.eigh returns the eigenvalues of a symmetric matrix in ascending order.
     """
-    # TODO: implement
-    raise NotImplementedError
+    d = W.sum(axis=1)
+    d_inv_sqrt = 1.0 / np.sqrt(d)
+                                   
+    L_sym = np.eye(W.shape[0]) - (d_inv_sqrt[:, None] * W) * d_inv_sqrt[None, :]
+
+    eigvals, eigvecs = np.linalg.eigh(L_sym)
+
+    Z = eigvecs[:, :k]
+    Y = d_inv_sqrt[:, None] * Z 
+
+    if not use_first:
+        Y = Y[:, 1:]
+
+    return Y, eigvals
 
 
 def spectral_clustering(X, k, sigma, use_first=True):
@@ -79,8 +95,10 @@ def spectral_clustering(X, k, sigma, use_first=True):
     Use kmeans_best_of(Y, k, n_init=10, seed=SEED) from Exercise 2 for the last step.
     Returns the cluster labels (N,), the embedding Y and the eigenvalues.
     """
-    # TODO: implement
-    raise NotImplementedError
+    W = compute_affinity(X, sigma)
+    Y, eigvals = spectral_embedding(W, k, use_first=use_first)
+    labels, _, _ = kmeans_best_of(Y, k, n_init=10, seed=SEED)
+    return labels, Y, eigvals
 
 
 if __name__ == "__main__":

@@ -196,15 +196,80 @@ found by 3 of the 10 seeds here).
 
 % ==========================================================================
 \section{Spectral Clustering}
-% TODO: fill in once ex3_spectral_clustering.py has been completed and run.
-% - Run on circles/moons datasets with sigma in {0.05, 0.1, 0.3, 1}; explain
-%   why ordinary k-means fails on these (non-convex clusters, not separable
-%   by distance-to-centroid) and how sigma affects spectral clustering.
-% - For circles with sigma=0.2, compare with/without y1; describe the
-%   plotted y1 and explain via (D-W)1 = 0 (since W's rows/cols sum to D's
-%   diagonal) why y1 is constant across points and thus uninformative for
-%   clustering.
 
-TODO: write this section.
+\subsection*{(d) $k$-means vs.\ Spectral Clustering, and the Effect of $\sigma$}
+
+\textbf{Why ordinary $k$-means fails.} $k$-means assigns each point to its nearest
+\emph{centroid}, which implicitly assumes clusters are convex, roughly round blobs
+separable by straight-line (Euclidean) boundaries. The circles and moons datasets violate
+this directly: the inner and outer circle share the same centroid (the origin) and differ
+only in radius, and the two moons are non-convex interleaving shapes. In both of our runs,
+plain $k$-means instead cuts the data along a straight line through the middle (visibly
+splitting each ring/moon into a top half and bottom half, mixing points from both true
+groups on each side), completely failing to recover the actual rings or moons.
+
+\textbf{Smallest eigenvalues for each $(\text{dataset}, \sigma)$ pair:}
+\begin{center}
+\begin{tabular}{lcl}
+\toprule
+Dataset & $\sigma$ & Smallest 3 eigenvalues \\
+\midrule
+circles & $0.05$ & $0,\ 0,\ 0.0005$ \\
+circles & $0.1$  & $0,\ 0,\ 0.0047$ \\
+circles & $0.3$  & $0,\ 0.1774,\ 0.1778$ \\
+circles & $1.0$  & $0,\ 0.7566,\ 0.7586$ \\
+moons   & $0.05$ & $0,\ 0,\ 0.0010$ \\
+moons   & $0.1$  & $0,\ 0.0001,\ 0.0051$ \\
+moons   & $0.3$  & $0,\ 0.0308,\ 0.0846$ \\
+moons   & $1.0$  & $0,\ 0.4659,\ 0.8144$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{How $\sigma$ affects spectral clustering.} At small $\sigma$ ($0.05$, $0.1$), the
+second-smallest eigenvalue $\lambda_2$ is itself essentially $0$, i.e.\ the similarity graph
+is nearly split into two separate connected components --- one per ring/moon --- which is
+exactly the structure normalized-cut spectral clustering is designed to recover. The
+resulting scatter plots confirm this: at $\sigma=0.05$ and $\sigma=0.1$, spectral clustering
+separates the two circles \emph{perfectly}, and separates the two moons almost perfectly
+(only a handful of points near where the two moons' tips curl close together are
+misclassified). As $\sigma$ grows ($0.3$, then $1.0$), the Gaussian kernel connects points
+across the true cluster boundary more and more strongly, so $\lambda_2$ moves away from $0$
+and the gap between $\lambda_2$ and $\lambda_3$ shrinks or disappears --- the graph becomes
+one single well-connected blob rather than two loosely-connected pieces. Visually, this
+degrades the result back toward the same straight-line-style failure mode as plain
+$k$-means: at $\sigma=1.0$, both the circles and moons results look almost identical to the
+plain $k$-means panel, splitting the data by raw position rather than by ring/moon
+membership. So $\sigma$ controls exactly how ``local'' the notion of similarity is: too
+small and only very close neighbors are connected at all (risking fragmenting a single true
+cluster if its points are sparse); too large and everything becomes similar to everything
+else, erasing the cluster structure the eigen-decomposition could otherwise exploit.
+
+\subsection*{(e) Circles, $\sigma=0.2$: With vs.\ Without $y_1$}
+
+Printed output: $\lambda_1 = -1.8\times10^{-17} \approx 0$, $\lambda_2 = 3.7\times10^{-2}$,
+and the first eigenvector $y_1$ has minimum $=$ maximum $= 0.0097$ --- i.e.\ $y_1$ is
+numerically \textbf{constant} across all 400 points (confirmed by the plot: a perfectly flat
+line at $y_1\approx0.0097$ regardless of point index/cluster). The clustering obtained with
+$(y_1,y_2)$ and the clustering obtained with $y_2$ alone agree on $100\%$ of points (up to
+label permutation), and both visually recover the two circles perfectly.
+
+\textbf{Why $y_1$ is constant.} Let $\mathbf{1}$ be the all-ones vector. By definition
+$d_i = \sum_j W_{ij}$, so $(D-W)\mathbf{1}$ has $i$-th entry $d_i - \sum_j W_{ij} = 0$ for
+every $i$: $\mathbf{1}$ is an exact eigenvector of $D-W$ with eigenvalue $0$. Equivalently,
+$D^{1/2}\mathbf{1}$ is an eigenvector of $L_{\mathrm{sym}} = I - D^{-1/2}WD^{-1/2}$ with
+eigenvalue $0$ (substituting $z = D^{1/2}\mathbf 1$ into $L_{\mathrm{sym}} z$ and using
+$(D-W)\mathbf 1 = 0$ confirms this), giving $y_1 = D^{-1/2}z = D^{-1/2}D^{1/2}\mathbf 1 =
+\mathbf 1$ up to the normalization \texttt{eigh} applies --- i.e.\ $y_1$ is proportional to
+the all-ones vector, hence constant across points, for \emph{any} similarity graph, not just
+this particular dataset.
+
+\textbf{Why removing it does not change the clustering.} A coordinate that takes the exact
+same value for every point carries zero information for telling points apart: in the
+$k$-means step that follows, the Euclidean distance between any two points' embeddings is
+completely unaffected by a shared constant coordinate, since it cancels out of
+$\|y^{(i)} - y^{(j)}\|^2$ entirely. So including or excluding $y_1$ changes nothing about
+which points end up closer together in the embedding, which is exactly why the two
+clusterings agree perfectly here.
 
 \end{document}
