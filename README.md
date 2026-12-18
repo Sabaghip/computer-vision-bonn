@@ -28,6 +28,10 @@ been implemented.
 | 2 | [`assignment3/`](assignment3/) | Fourier Analysis, Image Pyramids, Canny Edge Detection, Chamfer Distance | Parseval's theorem proof, DFT magnitude/phase decomposition & reconstruction, spatial vs. frequency-domain filtering via the convolution theorem (`numpy.fft`), Gaussian/Laplacian pyramids & aliasing, from-scratch Canny edge detector (gradient, non-max suppression, hysteresis) vs. `cv2.Canny`, Chamfer 5-7-11 distance transform vs. `cv2.distanceTransform` | ✅ Complete |
 | 3 | [`assignment4/`](assignment4/) | Hough Transform for Lines and Circles | From-scratch Hough accumulator for line detection (normal/polar line representation, θ-range ambiguity), Hough-based roll correction via `cv2.Canny` + `cv2.getRotationMatrix2D`/`cv2.warpAffine`, Hough circle detection via a 3D (x, y, radius) accumulator | ✅ Complete |
 | 4 | [`assignment5/`](assignment5/) | Clustering: k-means and Spectral Clustering | Proof of k-means convergence, from-scratch k-means for texture segmentation (texton filter-bank histograms, mean-IoU scoring), from-scratch spectral clustering via the normalized-cut Laplacian (`np.linalg.eigh`, similarity graphs, circles/moons datasets) | ✅ Complete |
+| 5 | [`assignment6/`](assignment6/) | Graph Cuts: Energy Minimization (MRFs) | Submodularity & metric proofs for pairwise MRF costs, alpha-expansion graph construction & min-cut by hand, binary MRF sheep/grass segmentation via codebook likelihoods + `PyMaxflow` min-cut (unary/pairwise energy, θ sweep) | In progress |
+| 6 | [`assignment7/`](assignment7/) | Gaussian Mixture Models & EM | E-step/M-step derivations (responsibilities, ML updates, EM lower-bound monotonicity), GMM parameter counting under covariance assumptions, from-scratch EM for RGB sheep/grass color models, GMM-based image segmentation, per-pixel GMM video background subtraction (Waving Trees sequence) | In progress |
+| 7 | [`assignment8/`](assignment8/) | Kalman Filtering | Bayesian derivation of the posterior state estimate, Kalman gain, and posterior covariance; Kalman filter implementation for a constant-acceleration 2D motion model (predict/correct), fixed-lag smoothing | In progress |
+| 8 | [`assignment9/`](assignment9/) | Mini-Project (open-ended) | Interactive application of the student's choosing, required to use at least one lecture CV technique; implementation + demo video + presentation (no fixed template — topic/approach TBD) | In progress |
 
 <!--
 When adding a new assignment:
@@ -63,6 +67,13 @@ When adding a new assignment:
 - **Clustering / unsupervised segmentation:** k-means (convergence proof, from-scratch
   implementation, multi-restart best-of-N), texton-histogram texture features, spectral
   clustering via the normalized-cut graph Laplacian
+- **Energy minimization / graph cuts:** pairwise MRF cost properties (submodularity,
+  metric), alpha-expansion, binary segmentation as a min-cut/max-flow problem (`PyMaxflow`)
+- **Probabilistic models & EM:** Gaussian Mixture Models, E-step/M-step derivations and the
+  EM lower-bound argument, from-scratch EM fitting, GMM-based color segmentation, per-pixel
+  GMM background subtraction for video
+- **Bayesian state estimation:** Kalman filter derivation (posterior update, Kalman gain,
+  posterior covariance) and implementation (predict/correct cycle, fixed-lag smoothing)
 
 *(This list grows as later sheets are added — see the table above for the authoritative,
 per-sheet breakdown.)*
@@ -70,14 +81,15 @@ per-sheet breakdown.)*
 ## Tech Stack
 
 - **Language:** Python 3.12
-- **Core libraries:** OpenCV 5.0.0, NumPy 2.3.3, matplotlib, scikit-image, SciPy
+- **Core libraries:** OpenCV 5.0.0, NumPy 2.3.3, matplotlib, scikit-image, SciPy, PyMaxflow
 - **Platform:** Linux
 - Each sheet restricts usage to only the packages listed in its own template. `requirements.txt`
   is the union of everything used across sheets so far — an individual sheet may only use a
   subset of it (e.g. Sheet 0 only needs OpenCV + NumPy; `scikit-image` is used solely for PSNR
-  in Sheet 1). Sheet 4 is a notable exception: it's NumPy/SciPy/Matplotlib only, with **no
-  OpenCV at all** (and recommends Python ≥3.9, looser than earlier sheets' strict 3.12 pin —
-  our shared venv's 3.12 still satisfies it).
+  in Sheet 1; `PyMaxflow` is used solely for Sheet 5's min-cut segmentation). Sheet 4 is a
+  notable exception: it's NumPy/SciPy/Matplotlib only, with **no OpenCV at all** (and
+  recommends Python ≥3.9, looser than earlier sheets' strict 3.12 pin — our shared venv's
+  3.12 still satisfies it).
 
 ## Repository Structure
 
@@ -130,6 +142,22 @@ assignments/
 │       ├── requirements.txt           # course-provided (numpy/scipy/matplotlib only)
 │       ├── data/                       # mosaic.npy, mosaic_labels.npy (texture task)
 │       └── results/                     # figures + results.txt saved by ex2/ex3 (per sheet's own convention)
+├── assignment6/            # Sheet 5 — Graph Cuts / Energy Minimization (MRFs)
+│   ├── Sheet05.pdf          # original exercise sheet (Q1/Q2 theory + Q3 code)
+│   ├── question3.py         # Q3: binary MRF sheep/grass segmentation via PyMaxflow
+│   └── images/                # train_grass.png, train_sheep.png, test.png, test_mask.png
+├── assignment7/            # Sheet 6 — Gaussian Mixture Models & EM
+│   ├── Sheet06.pdf          # original exercise sheet (Q1-4 theory + Q5 code)
+│   ├── question5.py         # Q5: EM for GMMs, image segmentation, video background subtraction
+│   ├── images/                # same sheep/grass/test images as Sheet 5
+│   ├── video/                 # Waving Trees frames 0-247 (background subtraction task)
+│   └── pretrained/             # fallback fitted GMMs (image_models.npz, video_models.npz)
+├── assignment8/            # Sheet 7 — Kalman Filtering
+│   ├── Sheet07.pdf          # original exercise sheet (Q1 theory + Q2 code)
+│   ├── solution.py           # Q2: Kalman filter + fixed-lag smoothing
+│   └── data/                   # observations.npy (noisy 2D position measurements)
+├── assignment9/            # Sheet 8 — Mini-Project (open-ended, due 27.01.2027)
+│   └── Sheet08_miniprojects.pdf   # project brief; no fixed template/code
 └── assignmentN/             # future sheets, added as the semester progresses
 ```
 
@@ -144,8 +172,8 @@ pip install -r requirements.txt
 ```
 
 This installs `numpy==2.3.3` and `opencv-python==5.0.0.93` (matching OpenCV 5.0.0 / Python
-3.12, Sheet 0's strict requirement) plus `matplotlib`, `scikit-image`, and `scipy` for
-later sheets.
+3.12, Sheet 0's strict requirement) plus `matplotlib`, `scikit-image`, `scipy`, and
+`PyMaxflow` for later sheets.
 
 ## Running the Code
 
@@ -158,6 +186,9 @@ python q1_template.py          # assignment2, Question 1 (also q3_template.py, q
 python template2.py            # assignment3, Question 2 (also template3/4/5.py)
 python q1_template.py          # assignment4, Question 1 (also q2_template.py, q3_template.py)
 cd assignment5/code && python ex2_texture_kmeans.py   # assignment5 (must run from code/; also ex3_spectral_clustering.py)
+python question3.py            # assignment6, Question 3
+python question5.py            # assignment7, Question 5
+python solution.py              # assignment8, Question 2
 ```
 
 Sheets with theory/discussion questions (e.g. Sheet 1's Question 2 proof, Sheet 2's Question 1
