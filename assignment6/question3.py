@@ -25,32 +25,44 @@ def iou(w, mask):
 
 
 def build_codebook(f, p, K, n_patches=10000):
-    # TODO 3.1: draw n_patches random patches from extract_patches(f, p, pad=False) and run K-means.
-    # Return the K codewords, shape (K, 3*p*p).
-    ...
+    patches = extract_patches(f, p, pad=False)
+    patches = patches.reshape(-1, patches.shape[-1]).astype(np.float32)
+
+    rng = np.random.default_rng(0)
+    idx = rng.choice(patches.shape[0], size=n_patches, replace=False)
+    samples = patches[idx]
+
+    criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 1e-4)
+    _, _, centers = cv2.kmeans(samples, K, None, criteria, 10, cv2.KMEANS_PP_CENTERS)
+    return centers
 
 
 def likelihoods(f_test, codebook_grass, codebook_sheep, p):
-    # TODO 3.2: compute the likelihoods of the patches from extract_patches(f_test, p, pad=True):
-    # L0[n] = Pr(x_n | w_n = 0) (grass), L1[n] = Pr(x_n | w_n = 1) (sheep), both of shape (H, W).
-    # Avoid Python loops over the pixels; a loop over the K codewords is fine.
-    ...
+    patches = extract_patches(f_test, p, pad=True).astype(np.float32)
+    H, W, _ = patches.shape
+
+    def avg_likelihood(codebook):
+        total = np.zeros((H, W), dtype=np.float64)
+        for mu in codebook:
+            diff = patches - mu[None, None, :]
+            sq_dist = np.sum(diff ** 2, axis=-1)
+            total += np.exp(-sq_dist)
+        return total / len(codebook)
+
+    L0 = avg_likelihood(codebook_grass)
+    L1 = avg_likelihood(codebook_sheep)
     return L0, L1
 
 
 def min_cut(U0, U1, theta):
-    # U0, U1: arrays of shape (H, W) with the unary costs U_n(0) (grass) and U_n(1) (sheep).
+    g = maxflow.Graph[float]()
+    nodeids = g.add_grid_nodes(U0.shape)
 
-    # TODO 3.3: Define the graph and add the pixels as nodes
+    g.add_grid_tedges(nodeids, U1, U0)   # source-cap=U1 (sheep), sink-cap=U0 (grass)
+    g.add_grid_edges(nodeids, theta)      # 4-neighborhood, weight theta when labels differ
 
-    # TODO: Add the unary costs to the graph
-
-    # TODO: Add the pairwise costs to the graph
-
-    # TODO: Perform Maxflow optimization
-
-    # TODO: Extract the labels (boolean array, True = sheep)
-    ...
+    g.maxflow()
+    w = g.get_grid_segments(nodeids)      # True = sink-side = sheep
     return w
 
 
@@ -64,8 +76,35 @@ if __name__ == "__main__":
 
     p, K = 7, 10
 
-    # TODO 3.1: codebooks
+    # 3.1: codebooks
+    codebook_grass = build_codebook(grass, p, K)
+    codebook_sheep = build_codebook(sheep, p, K)
 
-    # TODO 3.2: likelihoods, Pr(w_n = 1 | x_n) as a grayscale image
+    # 3.2: likelihoods, Pr(w_n = 1 | x_n) as a grayscale image
+    L0, L1 = likelihoods(test, codebook_grass, codebook_sheep, p)
+    eps = 1e-12
+    posterior_sheep = L1 / (L0 + L1 + eps)
 
-    # TODO 3.3: unary costs from the likelihoods, MAP labellings for the given values of theta
+    plt.figure(figsize=(6, 5))
+    plt.imshow(posterior_sheep, cmap="gray", vmin=0, vmax=1)
+    plt.title("Pr(sheep | x)")
+    plt.axis("off")
+    plt.savefig("posterior_sheep.png", dpi=150, bbox_inches="tight")
+    plt.show()
+
+    # 3.3: unary costs from the likelihoods, MAP labellings for the given values of theta
+    U0 = -np.log(L0 + eps)
+    U1 = -np.log(L1 + eps)
+
+    thetas = [0, 1, 10, 100, 1000]
+    fig, axes = plt.subplots(1, len(thetas), figsize=(4 * len(thetas), 4.3))
+    for ax, theta in zip(axes, thetas):
+        w = min_cut(U0, U1, theta)
+        score = iou(w, mask)
+        print(f"theta={theta:>5}: IoU = {score:.3f}")
+        ax.imshow(w, cmap="gray", vmin=0, vmax=1)
+        ax.set_title(f"theta={theta}\nIoU={score:.3f}")
+        ax.axis("off")
+    plt.tight_layout()
+    plt.savefig("mrf_labellings.png", dpi=150)
+    plt.show()

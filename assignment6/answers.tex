@@ -1,0 +1,128 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{parskip}
+
+\title{MA-INF 2201 Computer Vision WS26/27 \\ Exercise Sheet 5 --- Report}
+\author{Mohamadhosein Sabaghi \and Sepehr Noey Kordkandi}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ==========================================================================
+\section{Pairwise Costs: Submodularity and Metric}
+
+With $P(w_m,w_n)=\min(3\kappa, 2\kappa(w_m-w_n)^2)$ and labels $\{1,2,3\}$, the only
+possible squared differences are $0,1,4$, giving
+\[
+P(\ell,\ell)=0, \qquad P(\ell,\ell\pm1)=\min(3\kappa,2\kappa)=2\kappa, \qquad
+P(1,3)=P(3,1)=\min(3\kappa,8\kappa)=3\kappa.
+\]
+
+\subsection*{1.1 Submodularity --- No}
+
+Counterexample with $\alpha=1,\beta=2,\gamma=2,\delta=3$ (satisfies $\beta>\alpha$,
+$\delta>\gamma$):
+\[
+P(\beta,\gamma)+P(\alpha,\delta)-P(\beta,\delta)-P(\alpha,\gamma)
+= P(2,2)+P(1,3)-P(2,3)-P(1,2) = 0+3\kappa-2\kappa-2\kappa = -\kappa < 0.
+\]
+This violates the submodularity condition, so $P$ is \textbf{not submodular}.
+
+\subsection*{1.2 Metric --- Yes}
+
+\textbf{Identity of indiscernibles:} $P(\alpha,\alpha)=0$; for $\alpha\neq\beta$,
+$(\alpha-\beta)^2\in\{1,4\}$ gives $P\in\{2\kappa,3\kappa\}$, both strictly positive since
+$\kappa>0$. So $P(\alpha,\beta)=0 \iff \alpha=\beta$.
+
+\textbf{Symmetry \& non-negativity:} $(\alpha-\beta)^2=(\beta-\alpha)^2$ gives
+$P(\alpha,\beta)=P(\beta,\alpha)$ directly from the definition; both $3\kappa$ and
+$2\kappa(\alpha-\beta)^2$ are non-negative for $\kappa>0$, so their minimum is too.
+
+\textbf{Triangle inequality} $P(\alpha,\beta)\le P(\alpha,\gamma)+P(\gamma,\beta)$: trivial
+when $\gamma\in\{\alpha,\beta\}$ (the right-hand side reduces exactly to $P(\alpha,\beta)$).
+The only remaining case is $\alpha,\beta,\gamma$ all distinct, i.e.\
+$\{\alpha,\beta,\gamma\}=\{1,2,3\}$. Checking all three choices of the ``middle'' element:
+\[
+P(1,3)\le P(1,2)+P(2,3): 3\kappa\le 4\kappa \quad
+P(2,3)\le P(2,1)+P(1,3): 2\kappa\le 5\kappa \quad
+P(1,2)\le P(1,3)+P(3,2): 2\kappa\le 5\kappa
+\]
+All hold, so \textbf{$P$ is a metric}. (This is the classic truncated-quadratic story: the
+\emph{untruncated} cost $2\kappa(w_m-w_n)^2$ would fail the first check, $8\kappa\le4\kappa$
+being false --- truncating at $3\kappa$ restores the triangle inequality while sacrificing
+submodularity, which is exactly why $\alpha$-expansion rather than an exact graph cut is
+needed for this pairwise cost.)
+
+% ==========================================================================
+\section{Alpha-expansion: Graph and Cut}
+
+\begin{center}
+\includegraphics[width=0.95\textwidth]{2.jpg}
+\end{center}
+
+% ==========================================================================
+\section{Binary MRF: Segmenting Sheep from Grass}
+
+\subsection*{3.2 Likelihoods}
+
+\begin{center}
+\includegraphics[width=0.6\textwidth]{posterior_sheep.png}
+\end{center}
+
+\subsection*{3.3 MRF}
+
+\begin{center}
+\includegraphics[width=\textwidth]{mrf_labellings.png}
+\end{center}
+
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+$\theta$ & IoU \\
+\midrule
+$0$ & $0.766$ \\
+$1$ & $0.833$ \\
+$\mathbf{10}$ & $\mathbf{0.933}$ \\
+$100$ & $0.897$ \\
+$1000$ & $0.000$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{3.4 Discussion}
+
+\textbf{(a) Errors at $\theta=0$.} With no pairwise term, every pixel is labeled
+independently by its own patch likelihood ratio, with no spatial coherence enforced at all.
+The result (IoU $0.766$) is visibly speckled: isolated false-positive white specks scattered
+throughout the grass region, and small false-negative black holes inside the sheep's body.
+These occur because a single pixel's $7\times7$ patch can locally resemble the \emph{other}
+class's codewords --- e.g.\ a small patch of grass whose color/texture happens to be close to
+a sheep codeword, or a shadowed/dirty patch of wool that locally resembles grass --- and with
+no neighbor interaction, nothing stops that one pixel from flipping label independently of
+its surroundings.
+
+\textbf{(b) Effect of increasing $\theta$.} As $\theta$ grows from $0$ to $10$, the
+pairwise term increasingly penalizes isolated label disagreements, progressively removing
+the speckle noise: each stray mislabeled pixel would need to pay $\theta$ for every
+mismatching neighbor, which quickly outweighs any marginal unary preference it had, so
+isolated specks disappear and the segmentation converges to a clean, accurate sheep
+silhouette (best result at $\theta=10$, IoU $0.933$). Pushing $\theta$ further to $100$
+starts to \emph{oversmooth}: the figure shows the ear detail flattened out and the leg/body
+boundary squared off, since the smoothness term now also overrides genuine but
+lower-contrast true boundaries, slightly reducing IoU despite the result still looking
+sheep-shaped. At $\theta=1000$, the pairwise cost becomes so large that \emph{any} label
+transition anywhere in the image is more expensive than the total unary benefit of following
+the true boundary, so the global optimum has zero transitions --- a single label for the
+entire image. All pixels become \textbf{grass} (IoU $=0.000$ for the sheep class, i.e.\ no
+predicted sheep pixels at all), because grass covers about $78.7\%$ of the test image
+(verified directly from the reference mask) versus only $21.3\%$ sheep: labeling every pixel
+grass incurs the unary cost $U_n(0)$ on the (large) majority of pixels that are genuinely low
+-likelihood for sheep, whereas labeling every pixel sheep would incur the much larger unary
+cost $U_n(1)$ summed over that same majority --- so all-grass is the cheaper uniform
+solution, and the optimizer finds exactly that.
+
+\end{document}
