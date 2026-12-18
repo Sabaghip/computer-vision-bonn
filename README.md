@@ -28,7 +28,7 @@ been implemented.
 | 2 | [`assignment3/`](assignment3/) | Fourier Analysis, Image Pyramids, Canny Edge Detection, Chamfer Distance | Parseval's theorem proof, DFT magnitude/phase decomposition & reconstruction, spatial vs. frequency-domain filtering via the convolution theorem (`numpy.fft`), Gaussian/Laplacian pyramids & aliasing, from-scratch Canny edge detector (gradient, non-max suppression, hysteresis) vs. `cv2.Canny`, Chamfer 5-7-11 distance transform vs. `cv2.distanceTransform` | ✅ Complete |
 | 3 | [`assignment4/`](assignment4/) | Hough Transform for Lines and Circles | From-scratch Hough accumulator for line detection (normal/polar line representation, θ-range ambiguity), Hough-based roll correction via `cv2.Canny` + `cv2.getRotationMatrix2D`/`cv2.warpAffine`, Hough circle detection via a 3D (x, y, radius) accumulator | ✅ Complete |
 | 4 | [`assignment5/`](assignment5/) | Clustering: k-means and Spectral Clustering | Proof of k-means convergence, from-scratch k-means for texture segmentation (texton filter-bank histograms, mean-IoU scoring), from-scratch spectral clustering via the normalized-cut Laplacian (`np.linalg.eigh`, similarity graphs, circles/moons datasets) | ✅ Complete |
-| 5 | [`assignment6/`](assignment6/) | Graph Cuts: Energy Minimization (MRFs) | Submodularity & metric proofs for pairwise MRF costs, alpha-expansion graph construction & min-cut by hand, binary MRF sheep/grass segmentation via codebook likelihoods + `PyMaxflow` min-cut (unary/pairwise energy, θ sweep) | In progress |
+| 5 | [`assignment6/`](assignment6/) | Graph Cuts: Energy Minimization (MRFs) | Submodularity & metric proofs for pairwise MRF costs, alpha-expansion graph construction & min-cut by hand, binary MRF sheep/grass segmentation via codebook likelihoods + `PyMaxflow` min-cut (unary/pairwise energy, θ sweep) | ✅ Complete |
 | 6 | [`assignment7/`](assignment7/) | Gaussian Mixture Models & EM | E-step/M-step derivations (responsibilities, ML updates, EM lower-bound monotonicity), GMM parameter counting under covariance assumptions, from-scratch EM for RGB sheep/grass color models, GMM-based image segmentation, per-pixel GMM video background subtraction (Waving Trees sequence) | In progress |
 | 7 | [`assignment8/`](assignment8/) | Kalman Filtering | Bayesian derivation of the posterior state estimate, Kalman gain, and posterior covariance; Kalman filter implementation for a constant-acceleration 2D motion model (predict/correct), fixed-lag smoothing | In progress |
 | 8 | [`assignment9/`](assignment9/) | Mini-Project (open-ended) | Interactive application of the student's choosing, required to use at least one lecture CV technique; implementation + demo video + presentation (no fixed template — topic/approach TBD) | In progress |
@@ -145,6 +145,11 @@ assignments/
 ├── assignment6/            # Sheet 5 — Graph Cuts / Energy Minimization (MRFs)
 │   ├── Sheet05.pdf          # original exercise sheet (Q1/Q2 theory + Q3 code)
 │   ├── question3.py         # Q3: binary MRF sheep/grass segmentation via PyMaxflow
+│   ├── answers.tex           # Q1/Q2 proofs + Q3 results & discussion (LaTeX source)
+│   ├── answers.pdf            # compiled report (Q2's graph/cut is an embedded hand-drawn image)
+│   ├── 2.jpg                  # hand-drawn alpha-expansion graph + cut (Q2), embedded in answers.pdf
+│   ├── posterior_sheep.png     # Pr(sheep | x) figure (Q3.2)
+│   ├── mrf_labellings.png      # MAP labellings for each theta (Q3.3)
 │   └── images/                # train_grass.png, train_sheep.png, test.png, test_mask.png
 ├── assignment7/            # Sheet 6 — Gaussian Mixture Models & EM
 │   ├── Sheet06.pdf          # original exercise sheet (Q1-4 theory + Q5 code)
@@ -201,6 +206,7 @@ cd assignment3 && pdflatex template1.tex   # Sheet 2, Question 1 proof
 cd assignment3 && pdflatex report.tex      # Sheet 2, Questions 2-5 discussion sections
 cd assignment4 && pdflatex answers.tex     # Sheet 3 write-up (Questions 1-3)
 cd assignment5 && pdflatex answers.tex     # Sheet 4 write-up (Exercises 1-3)
+cd assignment6 && pdflatex answers.tex     # Sheet 5 write-up (Questions 1-3)
 rm -f *.aux *.log *.out   # drop build artifacts, keep .tex and .pdf
 ```
 
