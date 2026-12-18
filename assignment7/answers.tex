@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{parskip}
+
+\title{MA-INF 2201 Computer Vision WS26/27 \\ Exercise Sheet 6 --- Report}
+\author{Mohamadhosein Sabaghi \and Sepehr Noey Kordkandi}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ==========================================================================
+\section{E-step}
+
+\subsection*{(a)}
+
+Using $r_k(x) = \dfrac{\lambda_k N(x;\mu_k,\sigma_k^2)}{\sum_j \lambda_j N(x;\mu_j,\sigma_j^2)}$:
+\[
+\text{num}(1) = 0.8\times0.2 = 0.16, \qquad \text{num}(2) = 0.2\times0.6 = 0.12, \qquad
+\text{sum} = 0.28,
+\]
+\[
+r_1 = \frac{0.16}{0.28} = \frac{4}{7} \approx 0.571, \qquad
+r_2 = \frac{0.12}{0.28} = \frac{3}{7} \approx 0.429.
+\]
+\textbf{Component 1} is more likely to have generated $x$ ($r_1>r_2$), even though component
+2 has the higher density at $x$ ($0.6$ vs.\ $0.2$) --- component 1's much larger prior weight
+($0.8$ vs.\ $0.2$) outweighs that.
+
+\subsection*{(b)}
+
+With equal weights and the same mean $\mu$, at the observation $x=\mu$ the density of each
+component is $N(\mu;\mu,\sigma_k^2) = 1/(\sqrt{2\pi}\,\sigma_k)$, which is \emph{larger} for
+\emph{smaller} $\sigma_k$. Since $\sigma_1^2<\sigma_2^2$, component 1 (the narrower one) has
+the higher density at $x=\mu$ and hence, with equal weights, the \textbf{larger
+responsibility}. Intuition: a sharply-peaked Gaussian concentrates more of its probability
+mass exactly at its own mean than a wide one does.
+
+% ==========================================================================
+\section{M-step}
+
+\subsection*{(a)}
+
+$N_1=\sum_i r_{i1} = 0.90+0.75+0.50+0.25 = 2.40$, $N_2 = 1.60$ (sums to $I=4$).
+\[
+\lambda_1 = N_1/I = 0.60, \qquad \lambda_2 = N_2/I = 0.40,
+\]
+\[
+\mu_1 = \frac{0.9(0.1)+0.75(0.3)+0.5(0.5)+0.25(0.7)}{2.4} = \frac{0.74}{2.4} \approx 0.3083,
+\]
+\[
+\mu_2 = \frac{0.1(0.1)+0.25(0.3)+0.5(0.5)+0.75(0.7)}{1.6} = \frac{0.86}{1.6} = 0.5375,
+\]
+\[
+\sigma_1^2 = \frac{\sum_i r_{i1}(x_i-\mu_1)^2}{N_1} \approx \frac{0.09583}{2.4} \approx 0.0399,
+\qquad
+\sigma_2^2 = \frac{\sum_i r_{i2}(x_i-\mu_2)^2}{N_2} \approx \frac{0.05375}{1.6} \approx 0.0336.
+\]
+
+\subsection*{(b)}
+
+This is the same identity used in the Sheet 4 $k$-means convergence proof: for any constant
+$c$,
+\[
+\sum_i r_{ik}(x_i-c)^2 = \sum_i r_{ik}\big(x_i-\mu_k^{[t+1]}\big)^2 + N_k\big(\mu_k^{[t+1]}-c\big)^2,
+\]
+since $\mu_k^{[t+1]}$ is by definition the $r_{ik}$-weighted mean (the cross term vanishes).
+Setting $c=\mu_k^{[t]}$ and dividing by $N_k$:
+\[
+\widetilde{\sigma}_k^2 - (\sigma_k^2)^{[t+1]} = \big(\mu_k^{[t+1]} - \mu_k^{[t]}\big)^2 \ \geq 0,
+\]
+with equality \textbf{iff the mean did not change} between iterations (e.g.\ already
+converged). So the student's estimate is never smaller than the correct M-step variance.
+
+\subsection*{(c)}
+
+\textbf{Yes, sufficient.} Since $q$ comes from the exact E-step at $\theta^{[t]}$, the bound
+is tight there: $B(q,\theta^{[t]}) = L(\theta^{[t]})$. The lower-bound property
+$B(q,\theta)\le L(\theta)$ holds for \emph{any} fixed $q$ and \emph{any} $\theta$ (the
+general Jensen/EM inequality, not only at the E-step-optimal point). Chaining:
+\[
+L(\theta^{[t+1]}) \ \geq\ B(q,\theta^{[t+1]}) \ \geq\ B(q,\theta^{[t]}) \ =\ L(\theta^{[t]}),
+\]
+where the middle inequality is exactly the given assumption. So merely not decreasing the
+lower bound in the M-step already guarantees the true log-likelihood does not decrease ---
+this is the standard Generalized-EM (GEM) argument: the M-step need not fully maximize $B$,
+only improve (or not worsen) it.
+
+% ==========================================================================
+\section{Number of Model Parameters}
+
+For a GMM with $K$ components and $d$-dimensional observations: mixture weights contribute
+$K-1$ free parameters ($K$ values summing to 1); means contribute $Kd$ (unconstrained).
+
+\begin{center}
+\begin{tabular}{llc}
+\toprule
+Covariance assumption & Per-component cost & Total parameters \\
+\midrule
+(a) Separate full covariance & $d(d+1)/2$ each & $(K-1) + Kd + K\cdot\dfrac{d(d+1)}{2}$ \\
+(b) Separate diagonal covariance & $d$ each & $(K-1) + Kd + Kd = (K-1) + 2Kd$ \\
+(c) One full covariance, shared & $d(d+1)/2$ total (not $\times K$) & $(K-1) + Kd + \dfrac{d(d+1)}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+A full symmetric $d\times d$ covariance matrix has $d(d+1)/2$ independent entries (upper
+triangle including the diagonal); a diagonal covariance only has the $d$ diagonal entries.
+
+% ==========================================================================
+\section{Background Subtraction}
+
+\textbf{The claim is false.} A single GMM fit to RGB values pooled across \emph{all} pixel
+positions models only the marginal distribution of colors appearing somewhere in the
+background --- it has no notion of \emph{where} each color belongs. Per-pixel models instead
+capture that a specific location has its own characteristic background color. Even with
+unlimited components, a pooled model can approximate the full color palette of the scene
+arbitrarily well, but it can never recover the (position, color) relationship: a color that
+is normal background somewhere in the frame (e.g.\ brown tree bark in one region) becomes an
+acceptable ``background'' match for \emph{any} pixel under the shared model --- including a
+different pixel where that same color would actually signal foreground. More components only
+broaden the color palette the model covers; they cannot substitute for the spatial
+specificity that fitting a separate model at each pixel position provides. The two approaches
+are not equivalent, regardless of $K$.
+
+% ==========================================================================
+\section{GMMs for Images and Video}
+
+\subsection*{5.1 EM: Training Curves and Component Colours}
+
+\begin{center}
+\includegraphics[width=0.75\textwidth]{training_loglik.png}
+\end{center}
+\begin{center}
+\includegraphics[width=0.6\textwidth]{component_colours.png}
+\end{center}
+
+Both curves increase monotonically and plateau after roughly $5$--$10$ iterations, as
+guaranteed by the EM convergence property (each step can only increase, never decrease, the
+total log-likelihood, from part 2(c)'s lower-bound argument). The three learned grass
+component colours are all plausible shades of green/olive (differing mainly in brightness and
+saturation, consistent with lit vs.\ shadowed grass), and the three sheep components are a
+light near-white, a mid grey-tan, and a darker grey-brown --- also visually sensible,
+corresponding to brightly lit wool, mid-tone wool, and shadowed/darker wool or non-wool
+regions (ears, shadow creases). All six component weights are close to $1/3$, indicating the
+colour variation within each class is roughly evenly split across its three components,
+without one dominant mode.
+
+\subsection*{5.2 Image Segmentation}
+
+\begin{center}
+\includegraphics[width=\textwidth]{segmentation.png}
+\end{center}
+
+\textbf{(i)} Sheep IoU $= 0.426$. The posterior and binary mask both show the sheep's
+silhouette roughly recovered, but with heavy salt-and-pepper noise scattered through the
+grass background and small holes inside the sheep's body --- expected, since this is a purely
+per-pixel RGB color model with \emph{no} spatial smoothing term (unlike Sheet 5's MRF, which
+reached IoU $0.933$ on the same scene using exactly this kind of likelihood plus a pairwise
+smoothness term).
+
+\textbf{(ii)} Inspected pixel at $(y,x)=(31,31)$, an interior grass pixel far from the sheep,
+misclassified as sheep. RGB $\approx (0.271, 0.361, 0.094)$ --- a dark olive-green, clearly
+grass to the eye. Log-likelihoods: grass $\approx -6.27$ (density $\approx 0.0019$), sheep
+$\approx -0.08$ (density $\approx 0.93$), giving $\Pr(\text{sheep}\mid x)\approx 0.998$. Both
+models assign this pixel to their component $0$: grass's component $0$ has mean $(0.350,
+0.419, 0.207)$ with a \emph{tight} variance $(0.0021, 0.0067, 0.0006)$, while sheep's
+component $0$ has mean $(0.335, 0.306, 0.272)$ with a much \emph{wider} variance $(0.0147,
+0.0077, 0.0052)$ --- roughly $7\times$ wider in R and $8\times$ wider in B. Although this
+pixel's raw color is actually closer in squared distance to grass's component mean ($0.022$)
+than to sheep's ($0.039$), grass's narrow variance penalizes even that modest deviation
+sharply, while sheep's broad, diffuse ``dark tones'' component comfortably covers it ---
+flipping the likelihood comparison in sheep's favor.
+
+\textbf{Limitation:} the model uses only raw per-pixel RGB color, with no spatial or textural
+context. A sheep model broad enough to cover the real lighting range across a photographed
+sheep (bright wool to shadowed creases) inevitably overlaps, in color space alone, with
+shadowed patches of grass that happen to share a similarly dark, desaturated tone.
+\textbf{Proposed fix:} add spatial context, e.g.\ a pairwise MRF smoothness term as in Sheet
+5, or local texture features (texton histograms, as in Sheet 4) in addition to color --- both
+would let isolated, texturally-inconsistent dark-green speckles be corrected using their
+neighbourhood rather than their color alone. \textbf{Would more components help?} No: adding
+components only refines how well each class's \emph{own} color distribution is modeled, it
+cannot inject the missing type of information (position/texture) in the first place. If the
+two classes' color distributions genuinely overlap in RGB space --- as they do here, since
+shadow desaturates many different underlying hues toward similar dark, low-saturation values
+--- no number of Gaussian components can separate them using color alone.
+
+\subsection*{5.3 Video Background Subtraction}
+
+\begin{center}
+\includegraphics[width=0.32\textwidth]{fg_frame220_tau2.5.png}
+\includegraphics[width=0.32\textwidth]{fg_frame247_tau2.5.png}
+\includegraphics[width=0.32\textwidth]{fg_frame247_tau4.0.png}
+\end{center}
+
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$\tau$ & FG pixels (frame 220) & FG pixels (frame 247) & IoU (frame 247) \\
+\midrule
+$2.5$ & $365$ & $4947$ & $\mathbf{0.555}$ \\
+$4.0$ & $57$  & $3134$ & $0.469$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Frame 220 (before the person is clearly present) shows only scattered noise from the swaying
+tree branches at both thresholds, confirming these are false positives rather than a genuine
+object; the count drops sharply with the larger threshold ($365\to57$), as expected since a
+larger $\tau$ tolerates more intensity deviation before flagging foreground.
+
+At frame 247, however, the \emph{larger} threshold gives a \textbf{worse} IoU ($0.469$ vs.\
+$0.555$), despite having less tree noise and fewer total foreground pixels. The figures show
+why: at $\tau=4.0$, large parts of the person --- especially the lighter-toned face, whose
+intensity is closer to the background range --- are missed entirely (visibly patchier,
+holed-out coverage), while at $\tau=2.5$ the person's silhouette (particularly the dark
+jacket) is captured far more solidly. The reduction in false positives from raising $\tau$ is
+outweighed by the increase in false negatives on the actual foreground object.
+
+\textbf{Why multiple components help model the moving tree:} a pixel under swaying branches
+genuinely has bimodal intensity --- branch present (darker) vs.\ branch absent (lighter sky
+behind it) --- as the branch sways in and out of that pixel's footprint across frames. A
+single Gaussian per pixel would need an unreasonably inflated variance to cover both states at
+once, which would then also fail to flag real foreground (anything within that inflated range
+looks like ``background''). Fitting $K=2$ components per pixel instead lets the model
+represent both states of the tree as valid background without sacrificing sensitivity.
+
+\textbf{One observed limitation:} the background model is fit once on frames 0--199 and then
+held fixed for all of 200--247. It therefore cannot adapt to any gradual change in the scene
+after training --- slow illumination drift, a branch settling into a new resting position, or
+other slow changes would all be misclassified as foreground indefinitely, since the model has
+no mechanism to update itself during testing.
+
+\end{document}
