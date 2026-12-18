@@ -29,7 +29,7 @@ been implemented.
 | 3 | [`assignment4/`](assignment4/) | Hough Transform for Lines and Circles | From-scratch Hough accumulator for line detection (normal/polar line representation, θ-range ambiguity), Hough-based roll correction via `cv2.Canny` + `cv2.getRotationMatrix2D`/`cv2.warpAffine`, Hough circle detection via a 3D (x, y, radius) accumulator | ✅ Complete |
 | 4 | [`assignment5/`](assignment5/) | Clustering: k-means and Spectral Clustering | Proof of k-means convergence, from-scratch k-means for texture segmentation (texton filter-bank histograms, mean-IoU scoring), from-scratch spectral clustering via the normalized-cut Laplacian (`np.linalg.eigh`, similarity graphs, circles/moons datasets) | ✅ Complete |
 | 5 | [`assignment6/`](assignment6/) | Graph Cuts: Energy Minimization (MRFs) | Submodularity & metric proofs for pairwise MRF costs, alpha-expansion graph construction & min-cut by hand, binary MRF sheep/grass segmentation via codebook likelihoods + `PyMaxflow` min-cut (unary/pairwise energy, θ sweep) | ✅ Complete |
-| 6 | [`assignment7/`](assignment7/) | Gaussian Mixture Models & EM | E-step/M-step derivations (responsibilities, ML updates, EM lower-bound monotonicity), GMM parameter counting under covariance assumptions, from-scratch EM for RGB sheep/grass color models, GMM-based image segmentation, per-pixel GMM video background subtraction (Waving Trees sequence) | In progress |
+| 6 | [`assignment7/`](assignment7/) | Gaussian Mixture Models & EM | E-step/M-step derivations (responsibilities, ML updates, EM lower-bound monotonicity), GMM parameter counting under covariance assumptions, from-scratch EM for RGB sheep/grass color models, GMM-based image segmentation, per-pixel GMM video background subtraction (Waving Trees sequence) | ✅ Complete |
 | 7 | [`assignment8/`](assignment8/) | Kalman Filtering | Bayesian derivation of the posterior state estimate, Kalman gain, and posterior covariance; Kalman filter implementation for a constant-acceleration 2D motion model (predict/correct), fixed-lag smoothing | In progress |
 | 8 | [`assignment9/`](assignment9/) | Mini-Project (open-ended) | Interactive application of the student's choosing, required to use at least one lecture CV technique; implementation + demo video + presentation (no fixed template — topic/approach TBD) | In progress |
 
@@ -154,6 +154,9 @@ assignments/
 ├── assignment7/            # Sheet 6 — Gaussian Mixture Models & EM
 │   ├── Sheet06.pdf          # original exercise sheet (Q1-4 theory + Q5 code)
 │   ├── question5.py         # Q5: EM for GMMs, image segmentation, video background subtraction
+│   ├── answers.tex           # Q1-4 proofs + Q5 results & discussion (LaTeX source)
+│   ├── answers.pdf            # compiled report
+│   ├── *.png                   # training curves, component colours, segmentation, foreground masks
 │   ├── images/                # same sheep/grass/test images as Sheet 5
 │   ├── video/                 # Waving Trees frames 0-247 (background subtraction task)
 │   └── pretrained/             # fallback fitted GMMs (image_models.npz, video_models.npz)
@@ -207,6 +210,7 @@ cd assignment3 && pdflatex report.tex      # Sheet 2, Questions 2-5 discussion s
 cd assignment4 && pdflatex answers.tex     # Sheet 3 write-up (Questions 1-3)
 cd assignment5 && pdflatex answers.tex     # Sheet 4 write-up (Exercises 1-3)
 cd assignment6 && pdflatex answers.tex     # Sheet 5 write-up (Questions 1-3)
+cd assignment7 && pdflatex answers.tex     # Sheet 6 write-up (Questions 1-5)
 rm -f *.aux *.log *.out   # drop build artifacts, keep .tex and .pdf
 ```
 
